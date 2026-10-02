@@ -34,7 +34,12 @@ class ApiTestCase(unittest.TestCase):
         return (client or self.client).open(path, **kwargs)
 
     def register(self, username="alice", password="correct horse battery", client=None):
-        response = self.call("POST", "/api/auth/register", {"username": username, "password": password}, client)
+        response = self.call(
+            "POST",
+            "/api/auth/register",
+            {"username": username, "password": password},
+            client,
+        )
         self.assertEqual(response.status_code, 201, response.get_json())
         return response
 
