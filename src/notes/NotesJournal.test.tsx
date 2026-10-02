@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react'
+import { fireEvent, screen, within } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import type { Note } from '../api'
 import { dune, renderApp, signedIn } from '../test/helpers'
@@ -76,5 +76,23 @@ describe('NotesJournal', () => {
     await user.type(await screen.findByLabelText('New journal entry'), 'x')
     await user.click(screen.getByRole('button', { name: 'Add entry' }))
     expect(await screen.findByRole('alert')).toHaveTextContent('body must be at most 10000 characters')
+  })
+
+  it('posts a double-clicked entry only once', async () => {
+    const calls = signedIn({
+      'GET /api/books/7': () => [200, dune],
+      'GET /api/books/7/notes': () => [200, []],
+      'POST /api/books/7/notes': ({ body }) => [201, { ...older, id: 12, body: (body as { body: string }).body }],
+    })
+    const user = renderApp('/books/7')
+    await screen.findByText('No entries yet.')
+    await user.type(screen.getByLabelText('New journal entry'), 'Once only')
+    const add = screen.getByRole('button', { name: 'Add entry' })
+    // Two clicks before the pending POST settles; user.dblClick would wait for it and mask the bug.
+    fireEvent.click(add)
+    fireEvent.click(add)
+
+    await screen.findByText('Once only')
+    expect(calls.filter((c) => c.method === 'POST')).toHaveLength(1)
   })
 })

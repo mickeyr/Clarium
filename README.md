@@ -14,7 +14,7 @@ Optionally set `PASSWORD_PEPPER` (≥ 32 chars). Without it, a development peppe
 ```bash
 mise trust && mise install                     # Python 3.14, Node 24
 docker compose up -d db                        # postgres:16 on 127.0.0.1:5432
-docker compose exec -T db pg_isready -U postgres   # repeat until it reports "accepting connections"
+until docker compose exec -T db pg_isready -U postgres; do sleep 1; done
 mise exec -- python -m venv .venv && .venv/bin/pip install -r backend/requirements.txt
 mise exec -- npm install
 .venv/bin/python backend/app.py                # API on :5000

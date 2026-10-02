@@ -45,6 +45,8 @@ export function LoginForm() {
               value={username}
               onChange={(e) => setUsername(e.target.value)}
               autoComplete="username"
+              aria-invalid={error ? true : undefined}
+              aria-describedby={error ? 'login-error' : undefined}
               required
             />
           </label>
@@ -57,11 +59,13 @@ export function LoginForm() {
               onChange={(e) => setPassword(e.target.value)}
               autoComplete={isLogin ? 'current-password' : 'new-password'}
               minLength={isLogin ? undefined : 12}
+              aria-invalid={error ? true : undefined}
+              aria-describedby={error ? 'login-error' : undefined}
               required
             />
           </label>
           {error && (
-            <p role="alert" className="text-sm text-red-700">
+            <p id="login-error" role="alert" className="text-sm text-red-700">
               {error}
             </p>
           )}

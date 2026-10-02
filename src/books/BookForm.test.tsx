@@ -62,4 +62,15 @@ describe('BookForm', () => {
       body: { title: 'Dune Messiah', author: 'Frank Herbert', genre_id: 5, total_pages: 380, current_page: 142 },
     })
   })
+
+  it('retries a failed load and shows the prefilled form', async () => {
+    let attempts = 0
+    signedIn({
+      'GET /api/books/7': () => (++attempts === 1 ? [500, { error: 'Database unavailable' }] : [200, dune]),
+    })
+    const user = renderApp('/books/7/edit')
+    expect(await screen.findByRole('alert')).toHaveTextContent('Database unavailable')
+    await user.click(screen.getByRole('button', { name: 'Retry' }))
+    expect(await screen.findByLabelText('Title')).toHaveValue('Dune')
+  })
 })

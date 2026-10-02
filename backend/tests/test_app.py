@@ -30,3 +30,8 @@ class AppTests(ApiTestCase):
             response.get_json(),
             {"error": "Request body must be JSON with Content-Type: application/json"},
         )
+
+    def test_oversized_body_is_rejected_before_parsing(self):
+        response = self.call("POST", "/api/auth/login", {"username": "a", "password": "x" * (2 * 1024 * 1024)})
+        self.assertEqual(response.status_code, 413)
+        self.assertIn("error", response.get_json())

@@ -10,6 +10,7 @@ export function NotesJournal({ bookId }: { bookId: number }) {
   const [attempt, setAttempt] = useState(0)
   const [draft, setDraft] = useState('')
   const [addError, setAddError] = useState<string | null>(null)
+  const [adding, setAdding] = useState(false)
 
   useEffect(() => {
     let cancelled = false
@@ -29,6 +30,8 @@ export function NotesJournal({ bookId }: { bookId: number }) {
 
   async function addNote(event: FormEvent) {
     event.preventDefault()
+    if (adding) return
+    setAdding(true)
     setAddError(null)
     try {
       const note = await api<Note>('POST', `/books/${bookId}/notes`, { body: draft })
@@ -36,6 +39,8 @@ export function NotesJournal({ bookId }: { bookId: number }) {
       setDraft('')
     } catch (err) {
       setAddError(errorMessage(err))
+    } finally {
+      setAdding(false)
     }
   }
 
@@ -57,7 +62,7 @@ export function NotesJournal({ bookId }: { bookId: number }) {
             aria-describedby={addError ? 'add-note-error' : undefined}
           />
         </label>
-        <button type="submit" className={primaryButton}>
+        <button type="submit" disabled={adding} className={primaryButton}>
           Add entry
         </button>
         {addError && (
