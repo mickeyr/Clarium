@@ -1,7 +1,16 @@
-import { useState, type FormEvent } from "react";
-import { Navigate, useLocation, type Location } from "react-router";
+import { type SubmitEvent, useState } from "react";
+import { type Location, Navigate, useLocation } from "react-router";
 import { errorMessage } from "../api";
-import { card, inputClass, labelText, primaryButton } from "../ui";
+import { AlertIcon, BookIcon } from "../icons";
+import { ThemeToggle } from "../ThemeToggle";
+import {
+  card,
+  errorText,
+  inputClass,
+  labelText,
+  linkText,
+  primaryButton,
+} from "../ui";
 import { useAuth } from "./AuthContext";
 
 export function LoginForm() {
@@ -22,7 +31,7 @@ export function LoginForm() {
 
   const isLogin = mode === "login";
 
-  async function submit(event: FormEvent) {
+  async function submit(event: SubmitEvent) {
     event.preventDefault();
     setError(null);
     setBusy(true);
@@ -36,12 +45,21 @@ export function LoginForm() {
   }
 
   return (
-    <div className="min-h-screen bg-slate-50 px-4 pt-16">
-      <main className={`mx-auto max-w-sm ${card}`}>
-        <h1 className="mb-4 text-2xl font-semibold">
+    <div className="min-h-screen px-4 pt-4 pb-16">
+      <div className="mb-8 flex justify-end">
+        <ThemeToggle />
+      </div>
+      <p className="mb-6 flex items-center justify-center gap-2.5 font-serif text-3xl font-semibold">
+        <span className="text-accent">
+          <BookIcon />
+        </span>
+        My Library
+      </p>
+      <main className={`mx-auto max-w-sm ${card} sm:p-8`}>
+        <h1 className="mb-5 font-serif text-3xl font-medium">
           {isLogin ? "Sign in" : "Create account"}
         </h1>
-        <form onSubmit={submit} className="space-y-4">
+        <form onSubmit={submit} className="space-y-5">
           <label className="block">
             <span className={labelText}>Username</span>
             <input
@@ -69,7 +87,8 @@ export function LoginForm() {
             />
           </label>
           {error && (
-            <p id="login-error" role="alert" className="text-sm text-red-700">
+            <p id="login-error" role="alert" className={errorText}>
+              <AlertIcon />
               {error}
             </p>
           )}
@@ -83,7 +102,7 @@ export function LoginForm() {
         </form>
         <button
           type="button"
-          className="mt-4 text-sm text-indigo-700 underline"
+          className={`mt-5 min-h-11 ${linkText}`}
           onClick={() => {
             setMode(isLogin ? "register" : "login");
             setError(null);

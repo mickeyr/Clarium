@@ -1,15 +1,19 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { type SubmitEvent, useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
-import { api, ApiError, errorMessage, type Book } from "../api";
+import { ApiError, api, type Book, errorMessage } from "../api";
+import { AlertIcon, TrashIcon } from "../icons";
+import { NotesJournal } from "../notes/NotesJournal";
 import {
   card,
   dangerButton,
+  errorText,
   inputClass,
   labelText,
+  linkText,
+  pageTitle,
   primaryButton,
   secondaryButton,
 } from "../ui";
-import { NotesJournal } from "../notes/NotesJournal";
 import { ProgressBar, StatusBadge } from "./Progress";
 
 export function BookDetail() {
@@ -23,6 +27,7 @@ export function BookDetail() {
   const [attempt, setAttempt] = useState(0);
   const [page, setPage] = useState("");
   const [progressError, setProgressError] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
 
@@ -51,11 +56,8 @@ export function BookDetail() {
   if (loadError?.notFound) {
     return (
       <div className={card}>
-        <h1 className="text-xl font-semibold">Book not found</h1>
-        <Link
-          to="/books"
-          className="mt-2 inline-block text-indigo-700 underline"
-        >
+        <h1 className={pageTitle}>Book not found</h1>
+        <Link to="/books" className={`mt-3 inline-block ${linkText}`}>
           ← Back to library
         </Link>
       </div>
@@ -63,8 +65,11 @@ export function BookDetail() {
   }
   if (loadError) {
     return (
-      <div role="alert" className="flex items-center gap-3 text-red-700">
-        <span>{loadError.message}</span>
+      <div role="alert" className="flex flex-wrap items-center gap-3">
+        <span className={errorText}>
+          <AlertIcon />
+          {loadError.message}
+        </span>
         <button
           type="button"
           className={secondaryButton}
@@ -75,10 +80,12 @@ export function BookDetail() {
       </div>
     );
   }
-  if (!book) return <p className="text-slate-500">Loading…</p>;
+  if (!book) return <p className="text-muted">Loading…</p>;
   const current = book;
 
   async function saveProgress(currentPage: number) {
+    if (saving) return;
+    setSaving(true);
     setProgressError(null);
     try {
       const updated = await api<Book>("PATCH", `/books/${current.id}`, {
@@ -88,6 +95,8 @@ export function BookDetail() {
       setPage(String(updated.current_page));
     } catch (err) {
       setProgressError(errorMessage(err));
+    } finally {
+      setSaving(false);
     }
   }
 
@@ -101,28 +110,33 @@ export function BookDetail() {
     }
   }
 
-  function submitProgress(event: FormEvent) {
+  function submitProgress(event: SubmitEvent) {
     event.preventDefault();
     void saveProgress(Number(page));
   }
 
   return (
-    <article className="space-y-6">
-      <Link to="/books" className="text-sm text-indigo-700 underline">
+    <article className="space-y-7">
+      <Link
+        to="/books"
+        className={`inline-flex min-h-11 items-center ${linkText}`}
+      >
         ← Back to library
       </Link>
-      <header className={card}>
-        <div className="flex items-start justify-between gap-3">
+      <header className={`${card} space-y-5 sm:p-7`}>
+        <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <h1 className="text-2xl font-semibold">{book.title}</h1>
-            <p className="text-slate-600">{`${book.author} · ${book.genre.name}`}</p>
+            <h1 className="font-serif text-4xl leading-tight font-medium">
+              {book.title}
+            </h1>
+            <p className="mt-1 text-lg text-muted">{`${book.author} · ${book.genre.name}`}</p>
           </div>
           <StatusBadge status={book.status} />
         </div>
         <ProgressBar book={book} />
         <form
           onSubmit={submitProgress}
-          className="mt-4 flex flex-wrap items-end gap-2"
+          className="flex flex-wrap items-end gap-3"
         >
           <label>
             <span className={labelText}>Current page</span>
@@ -138,28 +152,25 @@ export function BookDetail() {
               aria-describedby={progressError ? "progress-error" : undefined}
             />
           </label>
-          <button type="submit" className={primaryButton}>
+          <button type="submit" disabled={saving} className={primaryButton}>
             Save progress
           </button>
           <button
             type="button"
             className={secondaryButton}
-            disabled={book.current_page === book.total_pages}
+            disabled={saving || book.current_page === book.total_pages}
             onClick={() => void saveProgress(book.total_pages)}
           >
             Mark finished
           </button>
         </form>
         {progressError && (
-          <p
-            id="progress-error"
-            role="alert"
-            className="mt-2 text-sm text-red-700"
-          >
+          <p id="progress-error" role="alert" className={errorText}>
+            <AlertIcon />
             {progressError}
           </p>
         )}
-        <div className="mt-4 flex gap-2">
+        <div className="flex flex-wrap gap-3 border-t border-line pt-5">
           <Link to={`/books/${book.id}/edit`} className={secondaryButton}>
             Edit
           </Link>
@@ -168,6 +179,7 @@ export function BookDetail() {
             className={dangerButton}
             onClick={() => setConfirmingDelete(true)}
           >
+            <TrashIcon />
             Delete book
           </button>
         </div>
@@ -175,10 +187,10 @@ export function BookDetail() {
           <dialog
             open
             aria-labelledby="delete-prompt"
-            className={`relative mt-4 ${card} ring-2 ring-red-200`}
+            className="relative rounded-xl border-2 border-danger bg-surface p-6 text-ink"
           >
             <p id="delete-prompt">{`Delete “${book.title}”? This also deletes its reading journal.`}</p>
-            <div className="mt-3 flex gap-2">
+            <div className="mt-4 flex flex-wrap gap-3">
               <button
                 type="button"
                 className={dangerButton}
@@ -195,7 +207,8 @@ export function BookDetail() {
               </button>
             </div>
             {deleteError && (
-              <p role="alert" className="mt-2 text-sm text-red-700">
+              <p role="alert" className={`mt-3 ${errorText}`}>
+                <AlertIcon />
                 {deleteError}
               </p>
             )}

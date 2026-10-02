@@ -2,8 +2,8 @@ import { render } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
 import { vi } from "vitest";
-import type { Book, Genre, User } from "../api";
 import { AppRoutes } from "../App";
+import type { Book, Genre, User } from "../api";
 import { AuthProvider } from "../auth/AuthContext";
 
 export const alice: User = { id: 1, username: "alice" };
@@ -24,8 +24,16 @@ export const dune: Book = {
 };
 
 type Reply = [status: number, body?: unknown];
-type Handler = (request: { body: unknown; url: URL }) => Reply;
+type Handler = (request: { body: unknown; url: URL }) => Reply | Promise<Reply>;
 export type Call = { method: string; path: string; body: unknown };
+
+export function held() {
+  let release!: (reply: Reply) => void;
+  const reply = new Promise<Reply>((resolve) => {
+    release = resolve;
+  });
+  return { reply, release };
+}
 
 export function mockApi(routes: Record<string, Handler>): Call[] {
   const calls: Call[] = [];
@@ -39,7 +47,7 @@ export function mockApi(routes: Record<string, Handler>): Call[] {
       calls.push({ method, path: url.pathname + url.search, body });
       const handler = routes[`${method} ${url.pathname}`];
       const [status, data] = handler
-        ? handler({ body, url })
+        ? await handler({ body, url })
         : [500, { error: `No mock for ${method} ${url.pathname}` }];
       return new Response(status === 204 ? null : JSON.stringify(data), {
         status,

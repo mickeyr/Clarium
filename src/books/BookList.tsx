@@ -1,10 +1,12 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router";
-import { api, errorMessage, type Book } from "../api";
+import { api, type Book, errorMessage } from "../api";
+import { AlertIcon, PlusIcon, SearchIcon } from "../icons";
 import {
-  card,
+  errorText,
   inputClass,
   labelText,
+  pageTitle,
   primaryButton,
   secondaryButton,
 } from "../ui";
@@ -23,17 +25,19 @@ export function BookList() {
   const [attempt, setAttempt] = useState(0);
   const { genres, error: genresError } = useGenres();
 
-  function updateParam(key: string, value: string) {
-    setParams(
-      (prev) => {
-        const next = new URLSearchParams(prev);
-        if (value) next.set(key, value);
-        else next.delete(key);
-        return next;
-      },
-      { replace: true },
-    );
-  }
+  const updateParam = useCallback(
+    (key: string, value: string) =>
+      setParams(
+        (prev) => {
+          const next = new URLSearchParams(prev);
+          if (value) next.set(key, value);
+          else next.delete(key);
+          return next;
+        },
+        { replace: true },
+      ),
+    [setParams],
+  );
 
   useEffect(() => setSearch(q), [q]);
 
@@ -44,7 +48,7 @@ export function BookList() {
       SEARCH_DEBOUNCE_MS,
     );
     return () => clearTimeout(timer);
-  }, [search, q]);
+  }, [search, q, updateParam]);
 
   useEffect(() => {
     let cancelled = false;
@@ -67,18 +71,30 @@ export function BookList() {
   }, [q, genre, attempt]);
 
   return (
-    <section>
-      <div className="mb-4 flex flex-wrap items-end gap-3">
-        <label className="min-w-48 grow">
+    <section className="space-y-5">
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <h1 className={pageTitle}>Your library</h1>
+        <Link to="/books/new" className={primaryButton}>
+          <PlusIcon />
+          Add book
+        </Link>
+      </div>
+      <div className="flex flex-wrap items-end gap-3">
+        <label className="min-w-0 flex-[1_1_280px]">
           <span className={labelText}>Search title or author</span>
-          <input
-            type="search"
-            className={inputClass}
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-          />
+          <span className="relative block">
+            <span className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-muted">
+              <SearchIcon />
+            </span>
+            <input
+              type="search"
+              className={`${inputClass} pl-11`}
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+            />
+          </span>
         </label>
-        <label>
+        <label className="flex-[0_1_220px]">
           <span className={labelText}>Genre</span>
           <select
             className={inputClass}
@@ -93,18 +109,19 @@ export function BookList() {
             ))}
           </select>
         </label>
-        <Link to="/books/new" className={primaryButton}>
-          Add book
-        </Link>
       </div>
       {genresError && (
-        <p role="alert" className="mb-3 text-sm text-red-700">
+        <p role="alert" className={errorText}>
+          <AlertIcon />
           {`Could not load genres: ${genresError}`}
         </p>
       )}
       {error ? (
-        <div role="alert" className="flex items-center gap-3 text-red-700">
-          <span>{error}</span>
+        <div role="alert" className="flex flex-wrap items-center gap-3">
+          <span className={errorText}>
+            <AlertIcon />
+            {error}
+          </span>
           <button
             type="button"
             className={secondaryButton}
@@ -114,27 +131,29 @@ export function BookList() {
           </button>
         </div>
       ) : books === null ? (
-        <p className="text-slate-500">Loading…</p>
+        <p className="text-muted">Loading…</p>
       ) : books.length === 0 ? (
-        <p className="text-slate-600">
+        <p className="text-muted">
           {q.trim() || genre
             ? "No matches. Try a different search or genre."
             : "No books yet. Add your first one."}
         </p>
       ) : (
-        <ul className="grid gap-3 sm:grid-cols-2">
+        <ul className="overflow-hidden rounded-xl border border-line bg-surface">
           {books.map((book) => (
-            <li key={book.id}>
+            <li key={book.id} className="border-b border-line last:border-b-0">
               <Link
                 to={`/books/${book.id}`}
-                className={`block ${card} hover:ring-2 hover:ring-indigo-300 focus-visible:outline-2 focus-visible:outline-indigo-600`}
+                className="flex flex-wrap items-center gap-x-6 gap-y-3 px-5 py-4 hover:bg-line/50 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent"
               >
-                <div className="flex items-start justify-between gap-2">
-                  <h2 className="font-semibold">{book.title}</h2>
-                  <StatusBadge status={book.status} />
+                <div className="min-w-0 flex-[1_1_260px]">
+                  <h2 className="font-serif text-xl leading-snug font-semibold">
+                    {book.title}
+                  </h2>
+                  <p className="text-sm text-muted">{`${book.author} · ${book.genre.name}`}</p>
                 </div>
-                <p className="text-sm text-slate-600">{`${book.author} · ${book.genre.name}`}</p>
-                <ProgressBar book={book} />
+                <StatusBadge status={book.status} />
+                <ProgressBar book={book} compact />
               </Link>
             </li>
           ))}

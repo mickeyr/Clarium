@@ -1,11 +1,12 @@
 import {
   createContext,
+  type ReactNode,
   useContext,
   useEffect,
+  useRef,
   useState,
-  type ReactNode,
 } from "react";
-import { api, setUnauthorizedHandler, type User } from "../api";
+import { api, setUnauthorizedHandler, startAuthEpoch, type User } from "../api";
 
 type AuthValue = {
   user: User | null;
@@ -20,26 +21,42 @@ const AuthContext = createContext<AuthValue | null>(null);
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
+  const authChanged = useRef(false);
 
   useEffect(() => {
     setUnauthorizedHandler(() => setUser(null));
     api<User>("GET", "/auth/me")
-      .then(setUser, () => setUser(null))
+      .then(
+        (me) => {
+          if (!authChanged.current) setUser(me);
+        },
+        () => {
+          if (!authChanged.current) setUser(null);
+        },
+      )
       .finally(() => setLoading(false));
   }, []);
+
+  function changeUser(next: User | null) {
+    authChanged.current = true;
+    startAuthEpoch();
+    setUser(next);
+  }
 
   const value: AuthValue = {
     user,
     loading,
     login: async (username, password) =>
-      setUser(await api<User>("POST", "/auth/login", { username, password })),
+      changeUser(
+        await api<User>("POST", "/auth/login", { username, password }),
+      ),
     register: async (username, password) =>
-      setUser(
+      changeUser(
         await api<User>("POST", "/auth/register", { username, password }),
       ),
     logout: async () => {
       await api("POST", "/auth/logout");
-      setUser(null);
+      changeUser(null);
     },
   };
   return <AuthContext value={value}>{children}</AuthContext>;

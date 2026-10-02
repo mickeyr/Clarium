@@ -13,7 +13,7 @@ describe("BookList", () => {
       screen.getByText("Frank Herbert · Science Fiction"),
     ).toBeInTheDocument();
     expect(screen.getByText("Reading")).toBeInTheDocument();
-    expect(screen.getByText("142 / 380 (37%)")).toBeInTheDocument();
+    expect(screen.getByText("37%")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /Dune/ })).toHaveAttribute(
       "href",
       "/books/7",

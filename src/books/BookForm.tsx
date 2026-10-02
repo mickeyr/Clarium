@@ -1,10 +1,14 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { type SubmitEvent, useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
-import { api, ApiError, errorMessage, type Book } from "../api";
+import { ApiError, api, type Book, errorMessage } from "../api";
+import { AlertIcon } from "../icons";
 import {
   card,
+  errorText,
   inputClass,
   labelText,
+  linkText,
+  pageTitle,
   primaryButton,
   secondaryButton,
 } from "../ui";
@@ -33,6 +37,7 @@ export function BookForm() {
   const navigate = useNavigate();
   const { genres, error: genresError } = useGenres();
   const [fields, setFields] = useState<Fields>(EMPTY);
+  const [loaded, setLoaded] = useState<Fields>(EMPTY);
   const [loading, setLoading] = useState(editing);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [error, setError] = useState<FormError | null>(null);
@@ -47,13 +52,15 @@ export function BookForm() {
     api<Book>("GET", `/books/${id}`).then(
       (book) => {
         if (cancelled) return;
-        setFields({
+        const current = {
           title: book.title,
           author: book.author,
           genre_id: String(book.genre.id),
           total_pages: String(book.total_pages),
           current_page: String(book.current_page),
-        });
+        };
+        setFields(current);
+        setLoaded(current);
         setLoading(false);
       },
       (err) => {
@@ -78,10 +85,8 @@ export function BookForm() {
       : {};
   }
 
-  async function submit(event: FormEvent) {
+  async function submit(event: SubmitEvent) {
     event.preventDefault();
-    setError(null);
-    setBusy(true);
     const payload = {
       title: fields.title,
       author: fields.author,
@@ -89,9 +94,23 @@ export function BookForm() {
       total_pages: Number(fields.total_pages),
       current_page: Number(fields.current_page),
     };
+    // An edit sends only what the user changed, so it cannot overwrite fields
+    // (such as progress) saved elsewhere after this form loaded.
+    const changes = Object.fromEntries(
+      Object.entries(payload).filter(
+        ([name]) =>
+          fields[name as keyof Fields] !== loaded[name as keyof Fields],
+      ),
+    );
+    if (editing && Object.keys(changes).length === 0) {
+      navigate(`/books/${id}`);
+      return;
+    }
+    setError(null);
+    setBusy(true);
     try {
       const saved = editing
-        ? await api<Book>("PATCH", `/books/${id}`, payload)
+        ? await api<Book>("PATCH", `/books/${id}`, changes)
         : await api<Book>("POST", "/books", payload);
       navigate(`/books/${saved.id}`);
     } catch (err) {
@@ -106,8 +125,11 @@ export function BookForm() {
   if (loadError) {
     return (
       <div role="alert" className={card}>
-        <p className="text-red-700">{loadError}</p>
-        <div className="mt-2 flex items-center gap-3">
+        <p className={errorText}>
+          <AlertIcon />
+          {loadError}
+        </p>
+        <div className="mt-3 flex flex-wrap items-center gap-4">
           <button
             type="button"
             className={secondaryButton}
@@ -115,20 +137,18 @@ export function BookForm() {
           >
             Retry
           </button>
-          <Link to="/books" className="text-indigo-700 underline">
+          <Link to="/books" className={linkText}>
             ← Back to library
           </Link>
         </div>
       </div>
     );
   }
-  if (loading) return <p className="text-slate-500">Loading…</p>;
+  if (loading) return <p className="text-muted">Loading…</p>;
 
   return (
-    <form onSubmit={submit} className={`space-y-4 ${card}`}>
-      <h1 className="text-2xl font-semibold">
-        {editing ? "Edit book" : "Add a book"}
-      </h1>
+    <form onSubmit={submit} className={`mx-auto max-w-xl space-y-5 ${card}`}>
+      <h1 className={pageTitle}>{editing ? "Edit book" : "Add a book"}</h1>
       <label className="block">
         <span className={labelText}>Title</span>
         <input
@@ -169,13 +189,13 @@ export function BookForm() {
         </select>
       </label>
       {genresError && (
-        <p
-          role="alert"
-          className="text-sm text-red-700"
-        >{`Could not load genres: ${genresError}`}</p>
+        <p role="alert" className={errorText}>
+          <AlertIcon />
+          {`Could not load genres: ${genresError}`}
+        </p>
       )}
-      <div className="flex gap-4">
-        <label className="block">
+      <div className="flex flex-wrap gap-4">
+        <label className="block min-w-36 flex-1">
           <span className={labelText}>Total pages</span>
           <input
             type="number"
@@ -188,7 +208,7 @@ export function BookForm() {
             {...invalid("total_pages")}
           />
         </label>
-        <label className="block">
+        <label className="block min-w-36 flex-1">
           <span className={labelText}>Current page</span>
           <input
             type="number"
@@ -203,11 +223,12 @@ export function BookForm() {
         </label>
       </div>
       {error && (
-        <p id="form-error" role="alert" className="text-sm text-red-700">
+        <p id="form-error" role="alert" className={errorText}>
+          <AlertIcon />
           {error.message}
         </p>
       )}
-      <div className="flex gap-2">
+      <div className="flex flex-wrap gap-3 pt-1">
         <button type="submit" disabled={busy} className={primaryButton}>
           {editing ? "Save changes" : "Add book"}
         </button>
