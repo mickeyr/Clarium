@@ -24,12 +24,10 @@ class SearchTests(ApiTestCase):
         self.assertEqual(self.titles("q=tolkien"), ["The Hobbit"])
 
     def test_wildcards_match_literally(self):
-        self.assertEqual(self.titles("q=100%25"), ["100% Pure"])  # %25 is "%"
-        self.assertEqual(self.titles("q=e_D"), ["100% Pure"])  # literal "_" in Jane_Doe
-        self.assertEqual(
-            self.titles("q=k_s"), []
-        )  # unescaped "_" would match "Back\\slash"
-        self.assertEqual(self.titles("q=k%5Cs"), ["1000 Pages"])  # %5C is "\"
+        self.assertEqual(self.titles("q=100%25"), ["100% Pure"])
+        self.assertEqual(self.titles("q=e_D"), ["100% Pure"])
+        self.assertEqual(self.titles("q=k_s"), [])
+        self.assertEqual(self.titles("q=k%5Cs"), ["1000 Pages"])
 
     def test_genre_filter_and_combination(self):
         self.assertEqual(

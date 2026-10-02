@@ -5,7 +5,7 @@ import psycopg2
 
 from app import app
 
-HTTPS = "https://localhost"  # the session cookie is Secure
+HTTPS = "https://localhost"
 
 
 def db_execute(sql: str, params: tuple = ()) -> list[tuple]:

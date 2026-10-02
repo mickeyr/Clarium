@@ -30,7 +30,7 @@ INVALID_LOGIN = "Invalid username or password"
 
 def init_app(app: Flask) -> None:
     app.extensions["password_pepper"] = load_pepper(Path(app.root_path) / ".pepper")
-    _dummy_hash()  # pay the one-time cost now so the first unknown-user login isn't measurably slower
+    _dummy_hash()
     app.register_blueprint(bp)
 
 

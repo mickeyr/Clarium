@@ -17,7 +17,7 @@ class BookTests(ApiTestCase):
             (book["current_page"], book["total_pages"], book["status"]),
             (0, 412, "not_started"),
         )
-        self.assertIn("T", book["created_at"])  # ISO 8601
+        self.assertIn("T", book["created_at"])
 
     def test_create_trims_text(self):
         book = self.create_book(title="  Dune  ")
