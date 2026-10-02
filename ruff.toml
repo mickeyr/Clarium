@@ -1,0 +1,4 @@
+# The backend imports its modules as top-level names (`import db`). Without this, ruff's
+# first-party detection matches the frontend's src/auth, src/books, src/notes directories
+# instead, and splits backend imports into two groups.
+src = ["backend"]
